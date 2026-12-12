@@ -8,6 +8,7 @@ control reproducibility for testing purposes. Turn off for large numbers of stat
 
 import random
 import numpy as np
+import torch
 
 def repro(cfg): 
 
