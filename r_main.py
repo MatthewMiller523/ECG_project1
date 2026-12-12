@@ -17,6 +17,7 @@ from ecg_lib.train_2 import m_train as mtrain
 from ecg_lib.model_test_2 import m_test_1 as mtest
 from ecg_lib.output_write_1 import o_write_1 as o_write
 from ecg_lib.runtime_config import runtime_config_class as rcc
+from ecg_lib.reproducibility_func_0 import repro
 
 import sys
 import gc
@@ -27,6 +28,8 @@ import torch
 cfg = Config()
 runtime = rcc()
 
+repro(cfg)
+
 #load data
 data, truth = ld(cfg)
 fold_data, runtime = fold(data, truth, cfg, runtime)
@@ -36,7 +39,7 @@ train_loader, val_loader, test_loader = ppm(fold_data, cfg, runtime)
 
 #RL/training loop
 neurons = {}
-for num_tests in range(1):
+for num_tests in range(5):
     for n_0 in range(256, 255, -2):         #range(256, 7, -8):
         for n_1 in range(256, 255, -1):     #range (256, 7, -8):
             neurons['n_0']=n_0

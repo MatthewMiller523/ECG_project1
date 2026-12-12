@@ -63,11 +63,18 @@ def fold_1(X, Y, cfg, runtime):
     train_index = cfg.data['train_index']
     train_class = cfg.data['train_key']
 
+    #remove records without diagnostic labels
+    valid_mask = Y[train_class].apply(len) > 0
+    X = [x for x, keep in zip(X, valid_mask.values) if keep]
+    Y = Y.loc[valid_mask].copy()
+
     #random.seed(config["general"]["r_seed"]            #set random module seed
     #np.random.seed(config["general"]["np_r_seed"])     #set np seed
     test_fold = cfg.model['test_fold']                  #the test_fold is a constant testdata set
-    val_fold = 9                                        #just use random for now/could set this to 9
-    #val_fold = config["model"]["validation_fold"]      #set validation fold
+    val_fold = cfg.model['validation_fold']             #just use random for now/could set this to 9
+
+    if val_fold == test_fold:
+        raise ValueError("Validation and test folds must be different")
 
     val_mask = (Y.strat_fold == val_fold)               #selected out val and test
     test_mask = (Y.strat_fold == test_fold)

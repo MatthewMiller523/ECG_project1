@@ -54,8 +54,8 @@ def m_test_1(test_loader, t_model):
             total_samples += Y_batch.size(0)
     #========================================================
 
-    print(f"total_labels: {total_labels}")
-    print(f"total_samples: {total_samples}")
+    #print(f"total_labels: {total_labels}")
+    #print(f"total_samples: {total_samples}")
     
     if total_labels == 0:
         raise ValueError("No test labels were evaluated")

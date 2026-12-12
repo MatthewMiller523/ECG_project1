@@ -1,8 +1,10 @@
 title = 'ECG Project Config'
 
 [general]
+reproducibility = false
 r_seed = 1776
 np_r_seed = 1777
+torch_seed = 1778
 
 [model]
 #model proper

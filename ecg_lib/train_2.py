@@ -98,6 +98,7 @@ def m_train(train_loader, val_loader, cfg, rt_cfg, neurons):
             
         model.train()
         running_loss=0.0
+        train_samples = 0
 
         #training loop
         batch_count = 0
@@ -124,14 +125,15 @@ def m_train(train_loader, val_loader, cfg, rt_cfg, neurons):
             loss.backward()
             optimizer.step()
             
-            running_loss += loss.detach()
+            running_loss += loss.detach() * Y_batch.size(0)
+            train_samples += Y_batch.size(0)
             
             batch_count += 1        #inelegant but easy to read
             batch += 1
             
             if batch_count % validation_frequency == 0:
 
-                avg_loss = running_loss / len(train_loader)
+                avg_loss = (running_loss / train_samples).item()
                 
                 #training stats to screen
                 #print(f"Epochs {epoch + 1}/{cfg.model['epochs']}, Loss: {avg_loss:.4f}")
