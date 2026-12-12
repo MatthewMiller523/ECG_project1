@@ -81,4 +81,21 @@ def o_write_2(status_var, cfg, runtime):
         if write_header:
             writer.writerow(columns)
 
-        writer.writerow(status_var)        
+        writer.writerow(status_var)
+
+
+def o_write_3(status_var, cfg, runtime):
+    """Append rows as in o_write_1, using one settings-based filename per run."""
+    if not runtime.csv_long_name:
+        outdir = Path('data')
+        outdir.mkdir(exist_ok=True)
+        model = cfg.model
+        unix_time = time.time()
+        time_add = int(unix_time % int(1e5))
+        filename = (
+            f"vp_{model['validation_patience']}_vf_{model['validation_frequency']}"
+            f"_b{model['batch_size']}_{time_add}.csv"
+        )
+        runtime.csv_long_name = outdir / filename
+
+    o_write_1(status_var, cfg, runtime)
