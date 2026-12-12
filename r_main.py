@@ -1,0 +1,67 @@
+# -*- coding: utf-8 -*-
+'''
+main_2.py
+@author: Matthew Miller
+
+Reinforcement learning to learn ideal layer geometry
+N=2
+'''
+#=======================================
+#Working and already fixed
+#=======================================
+from ecg_lib.read_config_0 import Config
+from ecg_lib.load_data_1 import load_data_0 as ld
+from ecg_lib.fold_func_1 import fold_1 as fold      #old ~fold_func_0 import fold_0 as fold
+from ecg_lib.preprocessing_2 import preprocessing_func_1 as ppm
+from ecg_lib.train_2 import m_train as mtrain
+from ecg_lib.model_test_2 import m_test_1 as mtest
+from ecg_lib.output_write_1 import o_write_1 as o_write
+from ecg_lib.runtime_config import runtime_config_class as rcc
+
+import sys
+import gc
+import torch
+
+#def main():
+
+cfg = Config()
+runtime = rcc()
+
+#load data
+data, truth = ld(cfg)
+fold_data, runtime = fold(data, truth, cfg, runtime)
+
+#preprocessing
+train_loader, val_loader, test_loader = ppm(fold_data, cfg, runtime)
+
+#RL/training loop
+neurons = {}
+for num_tests in range(1):
+    for n_0 in range(256, 255, -2):         #range(256, 7, -8):
+        for n_1 in range(256, 255, -1):     #range (256, 7, -8):
+            neurons['n_0']=n_0
+            neurons['n_1']=n_1
+            print(f"n_0, {n_0}, n_1, {n_1}, num_tests, {num_tests}")
+            #print(f"n_0, {n_0}, num_tests, {num_tests}")
+
+            #train model
+            t_model, q, batch_count = mtrain(train_loader, val_loader, cfg, runtime, neurons)
+
+            #test model
+            #t_loss, t_acc_label, t_acc_exact = mtest(test_loader, t_model)
+            status_var = mtest(test_loader, t_model)
+            
+            #save variables to something useful
+            status_var = (n_0,n_1) + status_var + (batch_count,)       #two hidden layers
+            #status_var = (n_0,) + status_var + (batch_count,)            #one hidden layer
+            #status_var = status_var + batch_count
+            
+            if cfg.meta['output_csv']:
+                o_write(status_var, cfg, runtime)
+                
+            del t_model, status_var
+            gc.collect()
+            torch.cuda.empty_cache()
+
+#if __name__== '__main__':
+#    dbg = main()        #dbg is all debugging (dbg) variables
