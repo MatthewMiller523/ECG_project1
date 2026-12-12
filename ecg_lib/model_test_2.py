@@ -42,7 +42,7 @@ def m_test_1(test_loader, t_model):
             outputs = t_model(X_batch, Z_batch)
             loss = criterion(outputs, Y_batch)
 
-            test_loss += loss.item()
+            test_loss += loss.item() * Y_batch.size(0)
 
             probabilities = torch.sigmoid(outputs)
             predicted = (probabilities >= 0.5).float()
@@ -53,7 +53,7 @@ def m_test_1(test_loader, t_model):
             correct_samples += (predicted == Y_batch).all(dim=1).sum().item()
             total_samples += Y_batch.size(0)
     #========================================================
-    '''
+
     print(f"total_labels: {total_labels}")
     print(f"total_samples: {total_samples}")
     
@@ -62,9 +62,9 @@ def m_test_1(test_loader, t_model):
 
     if total_samples == 0:
         raise ValueError("No test samples were evaluated")
-        '''
+
     #=======================================================
-    avg_test_loss = test_loss / len(test_loader)
+    avg_test_loss = test_loss / total_samples
     label_accuracy = correct_labels / total_labels
     exact_match_accuracy = correct_samples / total_samples
 

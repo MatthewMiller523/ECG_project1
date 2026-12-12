@@ -37,7 +37,7 @@ def o_write_1(status_var, cfg, runtime):
     # Optional column names
     columns = cfg.meta.get(
         'csv_columns',
-        ['n_0','n_1','t_loss', 't_acc_label', 't_acc_exact']
+        ['n_0','n_1','t_loss', 't_acc_label', 't_acc_exact', 'batch_count']
     )
 
     # Write header only if the file does not exist or is empty
