@@ -1,10 +1,12 @@
 # -*- coding: utf-8 -*-
 '''
-main_2.py
+main.py
 @author: Matthew Miller
 
 Reinforcement learning to learn ideal layer geometry
-N=2
+N=3
+Corrected archival version. Should always be last stable
+
 '''
 #=======================================
 #Working and already fixed
