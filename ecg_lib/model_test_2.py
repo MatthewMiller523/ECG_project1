@@ -19,7 +19,7 @@ def m_test_1(test_loader, t_model):
         raise ValueError("test_loader has zero batches")
     '''
     #========================================================================
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    device = test_loader.dataset.X.device
     t_model = t_model.to(device=device, dtype=torch.float32)
     criterion = nn.BCEWithLogitsLoss()
 
@@ -35,13 +35,15 @@ def m_test_1(test_loader, t_model):
 
     with torch.no_grad():
         for X_batch, Y_batch, Z_batch in test_loader:
-            X_batch = X_batch.to(device=device, dtype=torch.float32)
-            Y_batch = Y_batch.to(device=device, dtype=torch.float32)
-            Z_batch = Z_batch.to(device=device, dtype=torch.float32)
-
             outputs = t_model(X_batch, Z_batch)
-            loss = criterion(outputs, Y_batch)
 
+            if not torch.isfinite(outputs).all():
+                raise FloatingPointError("Non-finite model outputs detected")
+            loss = criterion(outputs, Y_batch)
+            
+            if not torch.isfinite(loss):
+                raise FloatingPointError("Non-finite test loss detected")
+            
             test_loss += loss.item() * Y_batch.size(0)
 
             probabilities = torch.sigmoid(outputs)

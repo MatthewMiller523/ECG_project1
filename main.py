@@ -41,7 +41,7 @@ train_loader, val_loader, test_loader = ppm(fold_data, cfg, runtime)
 
 #RL/training loop
 neurons = {}
-for num_tests in range(5):
+for num_tests in range(1):
     for n_0 in range(256, 255, -2):         #range(256, 7, -8):
         for n_1 in range(256, 255, -1):     #range (256, 7, -8):
             neurons['n_0']=n_0

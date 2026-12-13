@@ -7,6 +7,7 @@
 import torch
 import copy
 import sys
+import math
 
 import torch.nn as nn
 import torch.optim as optim
@@ -47,14 +48,14 @@ def m_train(train_loader, val_loader, cfg, rt_cfg, neurons):
         )
     #============================================================
 
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    device = train_loader.dataset.X.device
     model = model.to(device=device, dtype=torch.float32)
 
     #============================================================
     #loss and optimizer
 
     criterion = nn.BCEWithLogitsLoss()
-    optimizer = optim.Adam(model.parameters(), lr = cfg.model['initial_learn_rate'])
+    optimizer = optim.Adam(model.parameters(), lr = cfg.model['initial_learn_rate'], fused=True)
 
     if cfg.model['lr_scheduler']:
         scheduler = torch.optim.lr_scheduler.StepLR(
@@ -73,6 +74,7 @@ def m_train(train_loader, val_loader, cfg, rt_cfg, neurons):
     epoch_count = 0                    
     best_val_loss = float('inf')
     best_val_count = 0
+    best_model = None
     
     if cfg.meta['monitor_gpu']:
         #print(device)
@@ -104,17 +106,6 @@ def m_train(train_loader, val_loader, cfg, rt_cfg, neurons):
         batch_count = 0
         
         for X_batch, Y_batch, Z_batch in train_loader:
-            #print(X_batch.shape)
-            #sys.exit('Error')
-
-
-            X_batch = X_batch.to(device=device, dtype=torch.float32)
-            Y_batch = Y_batch.to(device=device, dtype=torch.float32)
-            Z_batch = Z_batch.to(device=device, dtype=torch.float32)
-            #print(f"X_batch shape before model {X_batch.shape}")
-            #print(f"Y_batch shape before model {Y_batch.shape}")
-            #print(f"single observation shape from batch {X_batch[0].shape}")
-            
             outputs = model(X_batch, Z_batch)
             loss = criterion(outputs, Y_batch)
             
@@ -131,7 +122,7 @@ def m_train(train_loader, val_loader, cfg, rt_cfg, neurons):
             batch_count += 1        #inelegant but easy to read
             batch += 1
             
-            if batch_count % validation_frequency == 0:
+            if batch % validation_frequency == 0:
 
                 avg_loss = (running_loss / train_samples).item()
                 
@@ -146,13 +137,6 @@ def m_train(train_loader, val_loader, cfg, rt_cfg, neurons):
 
                 with torch.inference_mode():
                     for X_batch, Y_batch, Z_batch in val_loader:
-                        #print(X_batch.size)
-                        #sys.exit('size')
-                        
-                        X_batch = X_batch.to(device=device, dtype=torch.float32)
-                        Y_batch = Y_batch.to(device=device, dtype=torch.float32)
-                        Z_batch = Z_batch.to(device=device, dtype=torch.float32)
-                        
                         outputs = model(X_batch, Z_batch)
                         loss = criterion(outputs, Y_batch)
 
@@ -164,6 +148,8 @@ def m_train(train_loader, val_loader, cfg, rt_cfg, neurons):
                 if not val_samples:
                     raise ValueError("Validation loader yielded no samples")
                 val_loss = (val_loss / val_samples).item()
+                if not math.isfinite(val_loss):
+                    raise FloatingPointError ("Non-finite validation loss")
                 model.train()
 
                 if best_val_loss > val_loss:        #e.g. we're getting better/we just hit a new best val
@@ -190,6 +176,11 @@ def m_train(train_loader, val_loader, cfg, rt_cfg, neurons):
                 if best_val_count >= cfg.model['validation_patience']:    #val patience test
                     val_flag = True
                     break
+        if cfg.model['lr_scheduler']:
+            scheduler.step()
+
+    if best_model is None:
+        raise RuntimeError("No valid model checkpoint was created, i.e. first batch diverged to NaNs")
 
     model.load_state_dict(best_model)
     return model, status_df, batch

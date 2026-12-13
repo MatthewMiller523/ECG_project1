@@ -5,6 +5,8 @@ reproducibility = false
 r_seed = 1776
 np_r_seed = 1777
 torch_seed = 1778
+precision = 'high'			#highest, high, or medium
+
 
 [model]
 #model proper
@@ -13,7 +15,7 @@ hidden_size = 64
 num_layers = 1
 num_classes = 5	#for diagnostic superclass classification
 num_workers = 0
-batch_size = 60	#10 is about max for cc_1. cc_2 can go higher
+batch_size = 256	#10 is about max for cc_1. cc_2 can go higher
 initial_learn_rate = 0.001
 
 #training proper
@@ -31,7 +33,6 @@ gamma = 0.5
 #data proper
 test_fold = 10
 validation_fold = 9
-
 
 [data]
 path = 'D:/ECG_Data/'

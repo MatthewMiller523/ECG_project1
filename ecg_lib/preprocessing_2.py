@@ -16,7 +16,7 @@ from sklearn.preprocessing import StandardScaler as StanScal
 from sklearn.preprocessing import MultiLabelBinarizer
 
 #mine second
-from .ECG_Dataset_1 import ECG_Dataset, ECG_md_Dataset
+from .ECG_Dataset_1 import ECG_Dataset, ECG_md_Dataset, ECGLoader
 
 #====================================================
 #junk
@@ -156,6 +156,7 @@ def norm_func_0(inputs, runtime):
 
     for lead_index in range(train.shape[-1]):
         scaler = StanScal()
+        
         train_norm[:, 0, :, lead_index] = scaler.fit_transform(train[:, 0, :, lead_index])
         val_norm[:, 0, :, lead_index] = scaler.transform(val[:, 0, :, lead_index])
         test_norm[:, 0, :, lead_index] = scaler.transform(test[:, 0, :, lead_index])
@@ -232,30 +233,14 @@ def preprocessing_func_1(inputs, cfg, runtime):
     runtime.label_classes = mlb.classes_
     runtime.num_classes = len(mlb.classes_)
 
-    train_dataset = ECG_md_Dataset(X_train_norm, Y_train_0, md_train_norm)
-    val_dataset = ECG_md_Dataset(X_val_norm, Y_val_0, md_val_norm)
-    test_dataset = ECG_md_Dataset(X_test_norm, Y_test_0, md_test_norm)
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    batch_size = cfg.model['batch_size']
+    train_dataset = ECG_md_Dataset(X_train_norm, Y_train_0, md_train_norm, device)
+    val_dataset = ECG_md_Dataset(X_val_norm, Y_val_0, md_val_norm, device)
+    test_dataset = ECG_md_Dataset(X_test_norm, Y_test_0, md_test_norm, device)
 
-    
-    train_loader = DataLoader(
-        train_dataset,
-        batch_size=cfg.model['batch_size'],
-        shuffle=True,
-        num_workers=cfg.model['num_workers']
-        )
-
-    val_loader = DataLoader(
-        val_dataset,
-        batch_size=cfg.model['batch_size'],
-        shuffle=False,
-        num_workers=cfg.model['num_workers']
-        )
-    
-    test_loader = DataLoader(
-        test_dataset,
-        batch_size=cfg.model['batch_size'],
-        shuffle=True,
-        num_workers=cfg.model['num_workers']
-        )
-
-    return train_loader, val_loader, test_loader 
+    return (
+        ECGLoader(train_dataset, batch_size, shuffle=True),
+        ECGLoader(val_dataset, batch_size),
+        ECGLoader(test_dataset, batch_size),
+    )
